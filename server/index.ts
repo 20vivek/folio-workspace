@@ -45,19 +45,24 @@ api.use("*", async (c, next) => {
   await next();
 });
 api.get("/me", (c) => c.json(c.get("user")));
-const access =
-  "(owner_id=? OR EXISTS(SELECT 1 FROM shares WHERE document_id=documents.id AND user_id=?))";
+// Public access is a floor. A named editor retains write access on a view link.
+const role = `CASE WHEN owner_id=? THEN 'owner'
+ WHEN public_access='editor' THEN 'editor'
+ ELSE coalesce((SELECT permission FROM shares WHERE document_id=documents.id AND user_id=?),public_access) END`;
+const access = "(" + role + ") != 'private'";
 const path = "/documents";
 api.get(path, async (c) => {
   const uid = c.get("user").id;
   return c.json(
     (
       await c.env.DB.prepare(
-        "SELECT id,title,owner_id,updated_at,revision FROM documents WHERE " +
+        "SELECT id,title,owner_id,updated_at,revision,public_access," +
+          role +
+          " AS role FROM documents WHERE " +
           access +
           " ORDER BY updated_at DESC,rowid DESC",
       )
-        .bind(uid, uid)
+        .bind(uid, uid, uid, uid)
         .all()
     ).results,
   );
@@ -81,11 +86,11 @@ api.post("/documents/:action?", async (c) => {
 });
 const item = "/documents/:id";
 api.get(item, async (c) => {
-  const uid = c.get("user").id;
+  const uid = c.req.query("public") === "1" ? "" : c.get("user").id;
   const doc = await c.env.DB.prepare(
-    "SELECT * FROM documents WHERE id=? AND " + access,
+    "SELECT *, " + role + " AS role FROM documents WHERE id=? AND " + access,
   )
-    .bind(c.req.param("id"), uid, uid)
+    .bind(uid, uid, c.req.param("id"), uid, uid)
     .first<{ content: string }>();
   if (!doc) fail("Document unavailable or access revoked.", 404);
   return c.json({ ...doc, content: JSON.parse(doc.content) });
@@ -97,7 +102,7 @@ async function body(req: Request) {
   return value as Record<string, unknown>;
 }
 api.patch(item, async (c) => {
-  const uid = c.get("user").id,
+  const uid = c.req.query("public") === "1" ? "" : c.get("user").id,
     id = c.req.param("id"),
     data = await body(c.req.raw);
   if (
@@ -111,20 +116,58 @@ api.patch(item, async (c) => {
   // Check permissions and revision in the same write, including after revocation.
   const result = await c.env.DB.prepare(
     "UPDATE documents SET title=coalesce(?,title),content=coalesce(?,content),revision=revision+1,updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=? AND revision=? AND " +
-      access +
+      "(" +
+      role +
+      ") IN ('owner','editor')" +
       " AND (? IS NULL OR owner_id=?) RETURNING revision,updated_at,title",
   )
     .bind(name, content, id, data.revision, uid, uid, name, uid)
     .first();
   if (result) return c.json(result);
   const row = await c.env.DB.prepare(
-    "SELECT owner_id FROM documents WHERE id=? AND " + access,
+    "SELECT owner_id," +
+      role +
+      " AS role FROM documents WHERE id=? AND " +
+      access,
   )
-    .bind(id, uid, uid)
+    .bind(uid, uid, id, uid, uid)
     .first();
   if (!row) fail("Document unavailable or access revoked.", 404);
+  if (row.role === "viewer")
+    fail("View only. Copy your changes before reloading.", 403);
   if (name && row.owner_id !== uid) fail("Only owners can rename.", 403);
   fail("Newer version saved. Copy your edits before reloading.", 409);
+});
+api.delete(path, async (c) => {
+  const { documents } = await body(c.req.raw);
+  if (
+    !Array.isArray(documents) ||
+    !documents.length ||
+    documents.length > 500 ||
+    documents.some(
+      (d) =>
+        !d || typeof d.id !== "string" || !Number.isSafeInteger(d.revision),
+    ) ||
+    new Set(documents.map((d) => d.id)).size !== documents.length
+  )
+    fail("Select 1–500 distinct documents.");
+  // Materialize the complete authorized set before removing any rows.
+  const result = await c.env.DB.prepare(
+    `WITH eligible AS MATERIALIZED (
+ SELECT d.id FROM documents d JOIN json_each(?) j
+ ON d.id=json_extract(j.value,'$.id') AND d.revision=json_extract(j.value,'$.revision')
+ WHERE d.owner_id=?)
+ DELETE FROM documents WHERE (SELECT count(*) FROM eligible)=?
+ AND id IN (SELECT id FROM eligible) RETURNING id`,
+  )
+    .bind(JSON.stringify(documents), c.get("user").id, documents.length)
+    .all();
+  if (!result.results.length)
+    fail(
+      "Nothing deleted. Only unchanged documents you own can be deleted. Refresh and try again.",
+      409,
+    );
+  return c.body(null, 204);
 });
 const shares = "/documents/:id/shares";
 api.use("/documents/:id/shares/*", async (c, next) => {
@@ -138,17 +181,55 @@ api.use("/documents/:id/shares/*", async (c, next) => {
     fail("Only owners manage access.", 403);
   await next();
 });
-api.get(shares, async (c) =>
-  c.json(
-    (
-      await c.env.DB.prepare("SELECT user_id FROM shares WHERE document_id=?")
-        .bind(c.req.param("id"))
-        .all()
-    ).results.map((r) => r.user_id),
-  ),
-);
+api.get(shares, async (c) => {
+  const id = c.req.param("id");
+  const doc = await c.env.DB.prepare(
+    "SELECT public_access FROM documents WHERE id=?",
+  )
+    .bind(id)
+    .first();
+  if (!doc) fail("Document unavailable.", 404);
+  const grants = await c.env.DB.prepare(
+    "SELECT user_id,permission FROM shares WHERE document_id=?",
+  )
+    .bind(id)
+    .all();
+  return c.json({ ...doc, grants: grants.results });
+});
+api.patch(shares, async (c) => {
+  const { permission, userId } = await body(c.req.raw);
+  const id = c.req.param("id");
+  if (userId === undefined) {
+    if (
+      permission !== "private" &&
+      permission !== "editor" &&
+      permission !== "viewer"
+    )
+      fail("Choose a valid access level.");
+    await c.env.DB.prepare(
+      "UPDATE documents SET public_access=? WHERE id=? AND owner_id=?",
+    )
+      .bind(permission, id, c.get("user").id)
+      .run();
+  } else {
+    if (
+      typeof userId !== "string" ||
+      (permission !== "editor" && permission !== "viewer")
+    )
+      fail("Choose a valid collaborator and role.");
+    const res = await c.env.DB.prepare(
+      "UPDATE shares SET permission=? WHERE document_id=? AND user_id=?",
+    )
+      .bind(permission, id, userId)
+      .run();
+    if (!res.meta.changes) fail("Refresh access and try again.", 404);
+  }
+  return c.body(null, 204);
+});
 api.post(shares, async (c) => {
-  const { userId } = await body(c.req.raw);
+  const { userId, permission = "editor" } = await body(c.req.raw);
+  if (permission !== "editor" && permission !== "viewer")
+    fail("Choose viewer or editor.");
   if (
     typeof userId !== "string" ||
     userId === c.get("user").id ||
@@ -158,9 +239,9 @@ api.post(shares, async (c) => {
   )
     fail("Select another demo user.");
   const result = await c.env.DB.prepare(
-    "INSERT OR IGNORE INTO shares(document_id,user_id) VALUES(?,?)",
+    "INSERT OR IGNORE INTO shares(document_id,user_id,permission) VALUES(?,?,?)",
   )
-    .bind(c.req.param("id"), userId)
+    .bind(c.req.param("id"), userId, permission)
     .run();
   if (!result.meta.changes) fail("Already shared.", 409);
   return c.json({ userId }, 201);

@@ -2,7 +2,11 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
 export type User = { id: string; name: string; email: string };
+export type Access = "private" | "viewer" | "editor";
 export type Row = {
+  public_access: Access;
+  role: "owner" | "editor" | "viewer";
+  publicLink?: boolean;
   id: string;
   owner_id: string;
   title: string;

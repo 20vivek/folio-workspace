@@ -2,7 +2,7 @@
 
 A collaborative document workspace by Vivek Kumar Sahu for Ajaia’s AI-Native Full Stack Developer assessment. The goal is to demonstrate a small, testable writing and sharing workflow from browser to persistent storage.
 
-[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · The initial two workflows passed on the public Worker with remote D1. The refined release passed the hosted navigation test and all three local Chrome scenarios. The screenshots show local Chrome with real D1 writes.
+[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · The public Worker uses remote D1. Public viewing, editing, access withdrawal and confirmed deletion were verified in Chrome. The screenshots show local Chrome with real D1 writes.
 
 ![Document list](screenshots/dashboard.png)
 ![Writing surface](screenshots/editor.png)
@@ -27,10 +27,18 @@ The lockfile pins React 19, TypeScript 5, Vite 7, Tailwind 4, Lucide, Tiptap 3, 
 ## Five-minute review
 
 1. Start as Alex Morgan (alex@folio.demo). Select **New document**, edit the title and type a heading and list. Try bold, italic, underline, undo, redo and clear formatting. Save with the button or Cmd/Ctrl+S. Wait for Saved and reload.
-2. Use **Share** to give Sam Taylor (sam@folio.demo) edit access. Copy the editor URL. Go back and use the demo account button at bottom left or the avatar on mobile.
+2. Open **Share**, choose **Can edit** beside Sam Taylor (sam@folio.demo) and click **Share** on his row. Copy the editor URL. Go back and use the demo account button at bottom left or the avatar on mobile.
 3. As Sam, open **Shared with me**, edit and wait for autosave. Only the owner can rename or change sharing. Switch to Jordan Lee (jordan@folio.demo) and reload the copied URL in that tab. Expect an access error.
 4. Return as Alex, verify the edit and revoke Sam. Sam’s next read or save will fail. Import [the sample](examples/sample-document.txt), then use the pencil to rename it. Search and compare **My documents** with **All documents**. Lists are ordered by last change.
 5. For a conflict, open the same document in two Alex tabs. Save in one, then edit in the other. Copy unsaved work elsewhere before reloading and reconciling it manually.
+
+## Access and deletion
+
+Click the Access value on an owned document or open Share in the editor. Private means only the owner and named collaborators. New invitations start at View only. Choose Can edit to allow content changes. Owners alone can rename, manage access and delete. Public documents appear for all demo accounts. Copy public link opens the document with just its public permissions.
+
+Public access is a minimum. A named editor can still edit a public view-only document through their account. Public editing allows anyone to edit, even if their individual role is viewer. Change back to Private to disable the public link. Individual grants stay in place. Demo identity switching makes this unsuitable for confidential data.
+
+The trash button opens a permanent deletion confirmation. Alternatively check owned documents and click Delete selected. Select all covers the current filtered list of owned documents. Up to 500 documents can be deleted per request. If any revision has changed, reload and reselect. Deletion also removes all attached shares.
 
 ## Checks
 

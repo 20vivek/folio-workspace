@@ -723,3 +723,204 @@ dialog [role="status"] {
     gap: 6px;
   }
 }
+.bulk,
+.bulk label,
+.nameCell,
+.renameCell,
+.confirmActions,
+.grant,
+.grantOptions {
+  display: flex;
+  align-items: center;
+}
+.bulk {
+  justify-content: space-between;
+  margin-top: 20px;
+  min-height: 44px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bulk label {
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.bulk + .list {
+  margin-top: 6px;
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.nameCell {
+  min-width: 0;
+  gap: 12px;
+}
+.nameCell .filename {
+  min-width: 0;
+}
+.row[data-selected="true"] {
+  background: #f2f1ff;
+}
+.renameCell button {
+  padding: 0;
+  width: 40px;
+}
+.remove {
+  color: #a42a39;
+}
+.remove:hover {
+  background: #ffecef;
+}
+.danger {
+  color: #fff;
+  background: #b42334;
+  padding-inline: 14px;
+}
+.danger:hover {
+  background: #941a29;
+}
+.confirmActions {
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.deleting {
+  max-height: 32vh;
+  overflow: auto;
+  margin: 20px 0;
+  padding: 12px;
+  background: #f7f8fc;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.deleting li + li {
+  margin-top: 8px;
+}
+.accessBtn {
+  font-size: 13px;
+  padding: 0 4px;
+  gap: 5px;
+  color: #4236bc;
+}
+.accessBtn svg {
+  width: 15px;
+}
+.notice,
+.viewOnly {
+  color: #17634d;
+  font-weight: 550;
+  font-size: 13px;
+}
+.notice {
+  margin-top: 14px;
+}
+.accessLabel {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+dialog select {
+  border: 1px solid #c8cedb;
+  min-height: 42px;
+  background: white;
+  min-width: 0;
+}
+dialog p {
+  font-size: 13px;
+}
+.copy {
+  margin-top: 10px;
+}
+.people {
+  font-size: 16px;
+  margin: 24px 0 6px;
+}
+.grant {
+  gap: 9px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.grantOptions,
+.grant strong {
+  margin-left: auto;
+}
+.grantOptions {
+  gap: 5px;
+}
+.grantOptions select,
+.grantOptions button {
+  padding: 0 6px;
+  font-size: 13px;
+  min-height: 42px;
+}
+.grantOptions button {
+  width: 68px;
+}
+.demoHint {
+  margin: 10px 0;
+  font-size: 12px;
+}
+dialog [role="status"] {
+  color: #17634d;
+}
+@media (min-width: 761px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 20% 16% 17% 80px;
+  }
+}
+@media (max-width: 760px) {
+  .row:not(.labels) {
+    grid-template-columns: minmax(0, 1fr) auto 88px;
+  }
+  .renameCell button {
+    width: 44px;
+  }
+  .nameCell {
+    gap: 8px;
+  }
+  .nameCell svg {
+    display: none;
+  }
+  .row .filename {
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .filename .truncate {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .writer header .viewOnly {
+    grid-column: 4;
+    grid-row: 1;
+    padding-right: 8px;
+  }
+}
+@media (max-width: 460px) {
+  .grant {
+    flex-wrap: wrap;
+  }
+  .grantOptions {
+    width: 100%;
+    padding-left: 42px;
+  }
+  .grantOptions select,
+  .grantOptions button {
+    flex: 1;
+    min-height: 44px;
+  }
+  .accessLabel select {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+}

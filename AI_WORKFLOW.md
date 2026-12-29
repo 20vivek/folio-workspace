@@ -33,3 +33,7 @@ Six API cases and two Chrome scenarios passed. Review covered the conditional up
 ## Interface review
 
 Vivek confirmed the small-team product brief and approved two independent reviews. Codex followed the Impeccable playbooks manually because the launcher was not executable. The reviewers flagged unclear access roles, split list buttons and an inaccessible phone retry state. The audit also uncovered an uninitialized local database after the remote binding changed. The preview ID now reconnects the existing local data. The final local checks passed six API cases and three Chrome scenarios. The public deployment passed the new keyboard and touch navigation test. See UI_REVIEW.md in the source ZIP for the method and limits.
+
+## Access and deletion update
+
+Vivek requested single and multiple deletion with confirmation, public and private access, and viewer and editor roles. Codex added owner and revision checks in one deletion statement, migrated the existing grants, and tested the new flows. Nine Vitest cases and four isolated Chrome scenarios passed. The first hosted access change returned a transient 404. The same operation succeeded through the API and the full hosted access and deletion scenario passed on repeat. The exact cause of the first response was not confirmed. Counts before and after the tests matched, with two private documents and one editor grant.

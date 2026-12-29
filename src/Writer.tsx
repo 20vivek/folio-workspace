@@ -17,93 +17,14 @@ import {
 import {
   api,
   docs,
-  person,
-  Avatar,
   ErrorLine,
-  Modal,
   time,
   type DocumentData,
   type User,
   type Row,
 } from "./shared";
 
-function Sharing({
-  path,
-  users,
-  close,
-}: {
-  path: string;
-  users: User[];
-  close: () => void;
-}) {
-  const [notice, setNotice] = useState("");
-  const [ids, setIds] = useState<string[]>(),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function change(id?: string, remove = false) {
-    setBusy(true);
-    setNotice("");
-    setError("");
-    try {
-      if (id)
-        await api(
-          path + (remove ? "/" + id : ""),
-          remove ? "DELETE" : "POST",
-          remove ? undefined : { userId: id },
-        );
-      setIds(await api<string[]>(path));
-      if (id) {
-        const name = users.find((u) => u.id === id)?.name;
-        setNotice(
-          remove ? name + " no longer has access." : name + " can now edit.",
-        );
-      }
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  useEffect(() => {
-    change();
-  }, []);
-  return (
-    <Modal heading="Share document" close={close}>
-      <p role="status">
-        {busy
-          ? "Updating access…"
-          : notice || "Editors can read and edit this document."}
-      </p>
-      {users.map((u) => (
-        <div key={u.id} className="user">
-          <Avatar user={u} />
-          <span>
-            {u.name}
-            <em>{u.email}</em>
-            {ids?.includes(u.id) && <strong className="role">Editor</strong>}
-          </span>
-          {u.id === person
-            ? "Owner"
-            : ids && (
-                <button
-                  className="secondary"
-                  aria-label={
-                    (ids.includes(u.id) ? "Revoke " : "Share with ") + u.name
-                  }
-                  disabled={busy}
-                  onClick={() => change(u.id, ids.includes(u.id))}
-                >
-                  {ids.includes(u.id) ? "Revoke" : "Share"}
-                </button>
-              )}
-        </div>
-      ))}
-      <ErrorLine error={error} />
-      {error && <button onClick={() => change()}>Refresh access</button>}
-    </Modal>
-  );
-}
-
+import { Sharing } from "./Sharing";
 export function Writer({
   doc,
   users,
@@ -113,8 +34,9 @@ export function Writer({
   users: User[];
   back: () => void;
 }) {
-  const mine = doc.owner_id === person,
-    path = docs + "/" + doc.id;
+  const mine = doc.role === "owner",
+    readOnly = doc.role === "viewer",
+    path = docs + "/" + doc.id + (doc.publicLink ? "?public=1" : "");
   const [title, setTitle] = useState(doc.title),
     [sharing, setSharing] = useState(false);
   const [saved, setSaved] = useState(doc.updated_at),
@@ -142,6 +64,7 @@ export function Writer({
       }),
     ],
     content: doc.content,
+    editable: !readOnly,
     editorProps: {
       attributes: {
         "aria-label": "Document body",
@@ -154,7 +77,7 @@ export function Writer({
   });
   const unsaved = count !== stored.current;
   async function save() {
-    if (!editor || writing.current || !unsaved) return;
+    if (readOnly || !editor || writing.current || !unsaved) return;
     if (!title.trim()) {
       setError("Enter a title before saving.");
       return;
@@ -311,18 +234,22 @@ export function Writer({
               : "Shared by " + users.find((u) => u.id === doc.owner_id)?.name}
           </em>
         </div>
-        <button
-          className="secondary"
-          aria-label={error ? "Retry save" : "Save"}
-          title={error ? "Retry save" : "Save (Ctrl/⌘ S)"}
-          disabled={!unsaved || saving}
-          onClick={save}
-        >
-          <Save />
-          <span className={error ? "retry" : ""}>
-            {error ? "Retry" : "Save"}
-          </span>
-        </button>
+        {readOnly ? (
+          <strong className="viewOnly">View only</strong>
+        ) : (
+          <button
+            className="secondary"
+            aria-label={error ? "Retry save" : "Save"}
+            title={error ? "Retry save" : "Save (Ctrl/⌘ S)"}
+            disabled={!unsaved || saving}
+            onClick={save}
+          >
+            <Save />
+            <span className={error ? "retry" : ""}>
+              {error ? "Retry" : "Save"}
+            </span>
+          </button>
+        )}
         {mine && (
           <button className="primary" onClick={() => setSharing(true)}>
             <UserPlus />
@@ -331,49 +258,51 @@ export function Writer({
         )}
       </header>
       <ErrorLine error={error} />
-      <div className="toolbar" role="group" aria-label="Formatting">
-        <select
-          aria-label="Text style"
-          value={editor.getAttributes("heading").level || 0}
-          onChange={(e) => {
-            const level = Number(e.target.value) as 1 | 2 | 3;
-            const chain = editor.chain().focus();
-            if (level) chain.setHeading({ level }).run();
-            else chain.setParagraph().run();
-          }}
-        >
-          {["Normal text", "Heading 1", "Heading 2", "Heading 3"].map(
-            (n, i) => (
-              <option key={n} value={i}>
-                {n}
-              </option>
+      {!readOnly && (
+        <div className="toolbar" role="group" aria-label="Formatting">
+          <select
+            aria-label="Text style"
+            value={editor.getAttributes("heading").level || 0}
+            onChange={(e) => {
+              const level = Number(e.target.value) as 1 | 2 | 3;
+              const chain = editor.chain().focus();
+              if (level) chain.setHeading({ level }).run();
+              else chain.setParagraph().run();
+            }}
+          >
+            {["Normal text", "Heading 1", "Heading 2", "Heading 3"].map(
+              (n, i) => (
+                <option key={n} value={i}>
+                  {n}
+                </option>
+              ),
+            )}
+          </select>
+          {[buttons.slice(0, 2), buttons.slice(2, 5), buttons.slice(5)].map(
+            (group) => (
+              <div key={group[0][0]} className="tools">
+                {group.map(([label, Icon, action, active, disabled]) => (
+                  <button
+                    key={label}
+                    title={
+                      shortcuts[label]
+                        ? label + " (Ctrl/⌘ " + shortcuts[label] + ")"
+                        : label
+                    }
+                    aria-label={label}
+                    aria-pressed={active}
+                    disabled={disabled}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={action}
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </div>
             ),
           )}
-        </select>
-        {[buttons.slice(0, 2), buttons.slice(2, 5), buttons.slice(5)].map(
-          (group) => (
-            <div key={group[0][0]} className="tools">
-              {group.map(([label, Icon, action, active, disabled]) => (
-                <button
-                  key={label}
-                  title={
-                    shortcuts[label]
-                      ? label + " (Ctrl/⌘ " + shortcuts[label] + ")"
-                      : label
-                  }
-                  aria-label={label}
-                  aria-pressed={active}
-                  disabled={disabled}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={action}
-                >
-                  <Icon />
-                </button>
-              ))}
-            </div>
-          ),
-        )}
-      </div>
+        </div>
+      )}
       <EditorContent
         editor={editor}
         className={editor.isEmpty ? "paper blank" : "paper"}
@@ -383,11 +312,7 @@ export function Writer({
         {text.length} characters
       </footer>
       {sharing && (
-        <Sharing
-          path={path + "/shares"}
-          users={users}
-          close={() => setSharing(false)}
-        />
+        <Sharing id={doc.id} users={users} close={() => setSharing(false)} />
       )}
     </main>
   );

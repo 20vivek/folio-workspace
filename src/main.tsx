@@ -9,6 +9,9 @@ import {
   Plus,
   Upload,
   PenLine,
+  Trash2,
+  LockKeyhole,
+  Globe,
   ChevronsUpDown,
   Menu,
   ArrowDown,
@@ -34,6 +37,7 @@ const Writer = lazy(() =>
   import("./Writer").then((m) => ({ default: m.Writer })),
 );
 import "./style.css";
+import { Sharing } from "./Sharing";
 const sections = ["All documents", "My documents", "Shared with me"];
 const icons = [Files, UserRound, UsersRound];
 function App() {
@@ -46,6 +50,13 @@ function App() {
     [target, setTarget] = useState<Row>();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(true);
+  const [selected, setSelected] = useState<string[]>([]),
+    [pending, setPending] = useState<Row[]>([]),
+    [notice, setNotice] = useState("");
+  function confirmDelete(items: Row[]) {
+    setPending(items);
+    show(items.length === 1 ? "Delete document?" : "Delete documents?");
+  }
   const me = users.find((u) => u.id === person);
   function show(name = "") {
     setError("");
@@ -53,6 +64,7 @@ function App() {
   }
   async function run(task: () => Promise<void>) {
     setBusy(true);
+    setNotice("");
     setError("");
     try {
       await task();
@@ -67,7 +79,14 @@ function App() {
     setRows(await api<Row[]>(docs));
   }
   async function open(id: string) {
-    const data = await api<DocumentData>(docs + "/" + id);
+    const publicLink = id.startsWith("public/");
+    const key = publicLink ? id.slice(7) : id;
+    if (!/^[a-z0-9-]+$/i.test(key)) throw Error("Invalid document link.");
+    const data = await api<DocumentData>(
+      docs + "/" + key + (publicLink ? "?public=1" : ""),
+    );
+    data.publicLink = publicLink;
+    setSelected([]);
     history.replaceState(null, "", "#" + id);
     setDoc(data);
   }
@@ -113,6 +132,8 @@ function App() {
       (!filter || (r.owner_id === person) === (filter === 1)) &&
       r.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const owned = list.filter((r) => r.owner_id === person);
+  const picked = owned.filter((r) => selected.includes(r.id));
   const nav = (
     <>
       <div className="brand">
@@ -132,6 +153,8 @@ function App() {
             aria-current={filter === i ? "page" : undefined}
             className={filter === i ? "active" : ""}
             onClick={() => {
+              setSelected([]);
+              setNotice("");
               setFilter(i);
               setQuery("");
               show();
@@ -188,7 +211,11 @@ function App() {
               aria-label="Search documents"
               placeholder="Search documents"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setSelected([]);
+                setNotice("");
+                setQuery(e.target.value);
+              }}
             />
           </label>
           {me && (
@@ -235,6 +262,44 @@ function App() {
               </button>
             </>
           )}
+          {notice && (
+            <p className="notice" role="status">
+              {notice}
+            </p>
+          )}
+          {!!owned.length && (
+            <div className="bulk">
+              <label>
+                <input
+                  type="checkbox"
+                  aria-label="Select all my visible documents"
+                  disabled={busy}
+                  checked={picked.length === owned.length}
+                  ref={(el) => {
+                    if (el)
+                      el.indeterminate =
+                        picked.length > 0 && picked.length < owned.length;
+                  }}
+                  onChange={(e) =>
+                    setSelected(e.target.checked ? owned.map((d) => d.id) : [])
+                  }
+                />
+                {picked.length
+                  ? picked.length + " selected"
+                  : "Select my documents"}
+              </label>
+              {!!picked.length && (
+                <button
+                  disabled={busy}
+                  className="danger"
+                  onClick={() => confirmDelete(picked)}
+                >
+                  <Trash2 />
+                  Delete selected
+                </button>
+              )}
+            </div>
+          )}
           {busy && <progress aria-label="Loading" />}
           {list.length ? (
             <div className="list" role="table" aria-label={sections[filter]}>
@@ -257,8 +322,28 @@ function App() {
                 const owner = users.find((u) => u.id === r.owner_id)!,
                   mine = r.owner_id === person;
                 return (
-                  <div className="row" role="row" key={r.id}>
+                  <div
+                    className="row"
+                    role="row"
+                    key={r.id}
+                    data-selected={selected.includes(r.id)}
+                  >
                     <div role="cell" className="nameCell">
+                      {mine && (
+                        <input
+                          type="checkbox"
+                          aria-label={"Select " + r.title}
+                          disabled={busy}
+                          checked={selected.includes(r.id)}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, r.id]
+                                : selected.filter((id) => id !== r.id),
+                            )
+                          }
+                        />
+                      )}
                       <button
                         className="filename"
                         title={r.title}
@@ -273,7 +358,37 @@ function App() {
                       <Avatar user={owner} />
                       {owner.name}
                     </span>
-                    <span role="cell">{mine ? "Owner" : "Shared editor"}</span>
+                    <span role="cell">
+                      {mine ? (
+                        <button
+                          className="accessBtn"
+                          title="Manage access"
+                          onClick={() => {
+                            setTarget(r);
+                            show("Manage access");
+                          }}
+                        >
+                          {r.public_access === "private" ? (
+                            <LockKeyhole />
+                          ) : (
+                            <Globe />
+                          )}
+                          {r.public_access === "private"
+                            ? "Private"
+                            : r.public_access === "viewer"
+                              ? "Public view"
+                              : "Public edit"}
+                          <span className="sr-only">
+                            {" "}
+                            Manage access for {r.title}
+                          </span>
+                        </button>
+                      ) : r.role === "viewer" ? (
+                        "View only"
+                      ) : (
+                        "Can edit"
+                      )}
+                    </span>
                     <time
                       role="cell"
                       dateTime={time(r.updated_at).toISOString()}
@@ -296,6 +411,17 @@ function App() {
                           }}
                         >
                           <PenLine />
+                        </button>
+                      )}
+                      {mine && (
+                        <button
+                          disabled={busy}
+                          className="remove"
+                          aria-label={"Delete " + r.title}
+                          title="Delete document"
+                          onClick={() => confirmDelete([r])}
+                        >
+                          <Trash2 />
                         </button>
                       )}
                     </div>
@@ -358,74 +484,139 @@ function App() {
           )}
         </section>
       </main>
-      {modal && (
-        <Modal key={modal} heading={modal} close={() => show()}>
-          {modal === "Navigation" && <nav>{nav}</nav>}
-          {modal === "Demo accounts" &&
-            users.map((u) => (
-              <button
-                className="user"
-                aria-pressed={u.id === person}
-                key={u.id}
-                onClick={() => {
-                  sessionStorage.setItem("user", u.id);
-                  location.replace(location.pathname);
-                  location.reload();
+      {modal === "Manage access" && target ? (
+        <Sharing
+          id={target.id}
+          users={users}
+          close={() => show()}
+          updated={(access) =>
+            setRows((prev) =>
+              prev.map((r) =>
+                r.id === target.id ? { ...r, public_access: access } : r,
+              ),
+            )
+          }
+        />
+      ) : (
+        modal && (
+          <Modal key={modal} heading={modal} close={() => show()}>
+            {modal.startsWith("Delete ") && (
+              <>
+                <p>
+                  This permanently deletes{" "}
+                  {pending.length === 1
+                    ? "this document"
+                    : pending.length + " documents"}{" "}
+                  for everyone with access. This cannot be undone.
+                </p>
+                <ul className="deleting">
+                  {pending.map((r) => (
+                    <li key={r.id}>
+                      {r.title}
+                      <em>Modified {time(r.updated_at).toLocaleString()}</em>
+                    </li>
+                  ))}
+                </ul>
+                <div className="confirmActions">
+                  <button disabled={busy} onClick={() => show()}>
+                    Cancel
+                  </button>
+                  <button
+                    disabled={busy}
+                    className="danger"
+                    onClick={() =>
+                      run(async () => {
+                        await api(docs, "DELETE", {
+                          documents: pending.map(({ id, revision }) => ({
+                            id,
+                            revision,
+                          })),
+                        });
+                        const removed = new Set(pending.map((r) => r.id));
+                        setRows((prev) =>
+                          prev.filter((r) => !removed.has(r.id)),
+                        );
+                        setSelected([]);
+                        setNotice(
+                          pending.length === 1
+                            ? "Document deleted."
+                            : pending.length + " documents deleted.",
+                        );
+                      })
+                    }
+                  >
+                    {busy ? "Deleting…" : "Delete permanently"}
+                  </button>
+                </div>
+              </>
+            )}
+            {modal === "Navigation" && <nav>{nav}</nav>}
+            {modal === "Demo accounts" &&
+              users.map((u) => (
+                <button
+                  className="user"
+                  aria-pressed={u.id === person}
+                  key={u.id}
+                  onClick={() => {
+                    sessionStorage.setItem("user", u.id);
+                    location.replace(location.pathname);
+                    location.reload();
+                  }}
+                >
+                  <Avatar user={u} />
+                  <span>
+                    {u.name}
+                    <em>{u.email}</em>
+                  </span>
+                  {u.id === person && <Check />}
+                </button>
+              ))}
+            {modal === "Import document" && (
+              <label>
+                UTF-8 .txt file · up to 1 MB
+                <input
+                  className="field"
+                  type="file"
+                  accept=".txt"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) run(() => create(f));
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+            {modal === "Rename document" && target && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const title = new FormData(e.currentTarget).get("title");
+                  run(async () => {
+                    await api(docs + "/" + target.id, "PATCH", {
+                      revision: target.revision,
+                      title,
+                    });
+                    await refresh();
+                  });
                 }}
               >
-                <Avatar user={u} />
-                <span>
-                  {u.name}
-                  <em>{u.email}</em>
-                </span>
-                {u.id === person && <Check />}
-              </button>
-            ))}
-          {modal === "Import document" && (
-            <label>
-              UTF-8 .txt file · up to 1 MB
-              <input
-                className="field"
-                type="file"
-                accept=".txt"
-                disabled={busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) run(() => create(f));
-                  e.target.value = "";
-                }}
-              />
-            </label>
-          )}
-          {modal === "Rename document" && target && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const title = new FormData(e.currentTarget).get("title");
-                run(async () => {
-                  await api(docs + "/" + target.id, "PATCH", {
-                    revision: target.revision,
-                    title,
-                  });
-                  await refresh();
-                });
-              }}
-            >
-              <input
-                autoFocus
-                className="field"
-                name="title"
-                aria-label="New title"
-                maxLength={120}
-                defaultValue={target.title}
-              />
-              <button className="primary" disabled={busy}>
-                Rename
-              </button>
-            </form>
-          )}
-          <ErrorLine error={error} />
-        </Modal>
+                <input
+                  autoFocus
+                  className="field"
+                  name="title"
+                  aria-label="New title"
+                  maxLength={120}
+                  defaultValue={target.title}
+                />
+                <button className="primary" disabled={busy}>
+                  Rename
+                </button>
+              </form>
+            )}
+            <ErrorLine error={error} />
+          </Modal>
+        )
       )}
     </div>
   );

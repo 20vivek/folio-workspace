@@ -22,7 +22,7 @@ Select Import and choose the sample file. Add a sentence, then wait for Saved.
 
 ## 1:50–2:40 | Share
 
-Reopen Launch notes. Share with Sam, close the dialog and go back. Switch to Sam. Open Shared with me, add a line and wait for Saved.
+Reopen Launch notes. Choose Can edit next to Sam and click Share, close the dialog and go back. Switch to Sam. Open Shared with me, add a line and wait for Saved.
 
 “Alex owns the document. I’ve given Sam permission to edit. Here it is under Shared with me. Sam can save changes, but only Alex can rename it or manage access. These are demo accounts, so you can try each role without signing up.”
 

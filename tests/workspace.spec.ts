@@ -74,6 +74,7 @@ test("author, format, import and collaborate across screens", async ({
     await expect(body.locator(tag).first()).toBeVisible();
   await shot("editor");
   await click("Share");
+  await page.getByLabel("Permission for Sam Taylor").selectOption("editor");
   await click("Share with Sam Taylor");
   await expect(page.getByLabel("Revoke Sam Taylor")).toBeVisible();
   await shot("sharing");
@@ -201,4 +202,73 @@ test("keyboard dialog return and touch navigation", async ({
   } finally {
     await page.close();
   }
+});
+test("public links, viewer restrictions and confirmed single and bulk deletion", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.goto("/");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const make = async (name: string) => {
+    await click("New document");
+    await page.getByLabel("Document title").fill(name);
+    await click("Save");
+    await expect(page.getByText(/^Saved ·/)).toBeVisible();
+    const url = page.url().replace("#", "#public/");
+    await click("Back to documents");
+    return url;
+  };
+  const tag = crypto.randomUUID().slice(0, 10);
+  const sample = "Review " + tag,
+    batch = "Batch " + tag;
+  const url = await make(sample);
+  await click("Private Manage access for " + sample);
+  await page.getByLabel("General access").selectOption("viewer");
+  await expect(page.getByText("Copy public link")).toBeVisible();
+  const guest = await context.newPage();
+  await guest.goto(url);
+  await expect(guest.locator(".tiptap")).toHaveAttribute(
+    "contenteditable",
+    "false",
+  );
+  await expect(guest.getByLabel("Save", { exact: true })).toHaveCount(0);
+  await page.getByLabel("General access").selectOption("editor");
+  await expect(page.getByLabel("General access")).toHaveValue("editor");
+  await guest.reload();
+  await guest.locator(".tiptap").fill("A guest edit");
+  await expect(guest.getByText(/^Saved ·/)).toBeVisible();
+  await page.getByLabel("General access").selectOption("private");
+  await expect(page.getByLabel("General access")).toHaveValue("private");
+  await guest.reload();
+  await expect(guest.getByRole("alert")).toContainText("unavailable");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await click("Delete " + sample);
+  await click("Cancel");
+  await expect(page.locator(".filename").getByText(sample)).toBeVisible();
+  await click("Delete " + sample);
+  await click("Delete permanently");
+  await expect(page.getByText("Document deleted.")).toBeVisible();
+  await make(batch + " one");
+  await make(batch + " two");
+  await page.setViewportSize({ width: 320, height: 750 });
+  await page.getByLabel("Search documents").fill(batch);
+  await expect(page.locator(".filename")).toHaveCount(2);
+  await page.getByLabel("Select all my visible documents").check();
+  await click("Delete selected");
+  await expect(page.locator(".deleting li")).toHaveCount(2);
+  await expect(
+    page.locator(".deleting li").filter({ hasText: batch }),
+  ).toHaveCount(2);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await click("Delete permanently");
+  await expect(page.getByText("2 documents deleted.")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.locator(".filename").filter({ hasText: batch }),
+  ).toHaveCount(0);
 });
