@@ -1,1 +1,42 @@
-{"name":"folio","private":true,"type":"module"}
+{
+  "name": "folio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "npm run build && wrangler dev --local",
+    "typecheck": "tsc",
+    "test": "vitest run tests/api.test.ts",
+    "e2e": "playwright test",
+    "db:migrate": "wrangler d1 migrations apply folio --local",
+    "db:seed": "wrangler d1 execute folio --local --file seed.sql",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "@tiptap/react": "3.20.0",
+    "@tiptap/starter-kit": "3.20.0",
+    "lucide-react": "0.575.0",
+    "hono": "^4.12.0",
+    "@fontsource-variable/inter": "5"
+  },
+  "devDependencies": {
+    "vite": "7",
+    "@vitejs/plugin-react": "5",
+    "tailwindcss": "4",
+    "@tailwindcss/vite": "4",
+    "wrangler": "4",
+    "@cloudflare/workers-types": "4",
+    "typescript": "5",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "@types/node": "22",
+    "vitest": "4",
+    "@playwright/test": "1",
+    "prettier": "3"
+  }
+}
