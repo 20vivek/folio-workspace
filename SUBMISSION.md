@@ -7,7 +7,7 @@ Folio lets colleagues write, import and share documents with persistent formatti
 - [Drive folder](https://drive.google.com/drive/folders/16nHN4UcFvKKnyGmm-XA7mmis0RxeQJQG) · source in Folio-Source-Code.zip at the folder root. Extract to run.
 - [Setup and demo](README.md) · [Architecture](ARCHITECTURE.md) · [AI log](AI_WORKFLOW.md)
 - [Sample UTF-8 text](examples/sample-document.txt) · [Screenshots](screenshots/) · [Recording status](WALKTHROUGH_URL.txt)
-- Live product pending Cloudflare authentication and remote D1 setup. Video pending candidate recording. No submission has been sent.
+- [Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev). Video pending candidate recording. No submission has been sent.
 
 ## Reviewer path
 
@@ -27,7 +27,7 @@ Local Chrome automation passed both scenarios. Vitest passed six API tests. Type
 - [x] Visible error messages for invalid import, failed save, conflict and denied access.
 - [x] Desktop, tablet and phone layouts in Chrome, including 320, 360, 390, 768 and 1366 pixel widths. Physical devices and Safari unverified.
 - [x] Production build, automated tests and clean README setup rehearsal. Independent reviewer experience remains unverified.
-- [ ] Public URL, hosted database persistence and remote permission tests.
+- [x] Public URL, hosted database persistence and remote permission tests. Both Chrome scenarios passed against the deployed Worker.
 - [ ] Walkthrough link and final reviewer access check.
 
 Conflict recovery is manual. No live merging or production authentication. With another 2–4 hours prioritize draft recovery, conflict comparison and further browser testing.

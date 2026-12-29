@@ -53,4 +53,4 @@ Edits increment a local change counter. A one-second pause or manual save sends 
 
 ## Boundaries
 
-Sharing is asynchronous. Comments, live cursors, history, viewer roles and document conversion were deferred. Remote deployment and public verification depend on Cloudflare login. With another 2–4 hours, add a copy-draft action, a side-by-side conflict view and browser coverage for recovery. Real identity and abuse controls are prerequisites for private production use.
+Sharing is asynchronous. Comments, live cursors, history, viewer roles and document conversion were deferred. The public Worker uses a remote APAC D1 database. Both Chrome scenarios passed against the hosted service. With another 2–4 hours, add a copy-draft action, a side-by-side conflict view and browser coverage for recovery. Real identity and abuse controls are prerequisites for private production use.

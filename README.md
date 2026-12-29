@@ -2,7 +2,7 @@
 
 A collaborative document workspace by Vivek Kumar Sahu for Ajaia’s AI-Native Full Stack Developer assessment. The goal is to demonstrate a small, testable writing and sharing workflow from browser to persistent storage.
 
-**Live demo pending.** Wrangler needs a Cloudflare account before the Worker and remote database can be provisioned. The screenshots show local Chrome with real D1 writes.
+[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · Both Chrome workflows passed on the public Worker with remote D1. The screenshots show local Chrome with real D1 writes.
 
 ![Document list](screenshots/dashboard.png)
 ![Writing surface](screenshots/editor.png)
@@ -22,7 +22,7 @@ npm run dev
 
 Open the URL Wrangler prints, normally http://127.0.0.1:8787. No login or environment values are needed locally. Migrations create tables and the repeatable seed adds three users. D1 persists under .wrangler/state across restarts. Restart dev after frontend changes to rebuild static assets. Keep this directory out of source control.
 
-The lockfile pins React 19, TypeScript 5, Vite 7, Tailwind 4, Lucide, Tiptap 3, Inter, Hono 4, Wrangler 4, Vitest and Playwright. The Worker receives DB through wrangler.jsonc. The local database ID is a placeholder.
+The lockfile pins React 19, TypeScript 5, Vite 7, Tailwind 4, Lucide, Tiptap 3, Inter, Hono 4, Wrangler 4, Vitest and Playwright. The Worker receives DB through wrangler.jsonc. The configured database ID identifies the deployed instance. Local development uses separate storage.
 
 ## Five-minute review
 
@@ -44,7 +44,7 @@ npx wrangler deploy --dry-run
 
 Vitest exercises Hono through a Node SQLite test adapter. Playwright builds and starts an isolated local Worker on port 8791, migrates and seeds temporary D1 storage and runs Chrome. Set CAPTURE=1 when running e2e to replace screenshots. No lint script is configured.
 
-## Deploy to Cloudflare
+## Deploy a separate copy to Cloudflare
 
 Use a free Workers account with D1 and workers.dev enabled. Use only demo data. Anyone can assume any demo identity. No secrets belong in the repository.
 
@@ -54,7 +54,7 @@ npx wrangler whoami
 npx wrangler d1 create folio
 ```
 
-Copy the returned database ID into the existing DB entry in wrangler.jsonc, replacing the placeholder. Keep one DB binding. Choose an available Worker name if needed. If the database already exists, use its ID after confirming it belongs to this project.
+Copy the returned database ID into the existing DB entry in wrangler.jsonc, replacing the original deployment ID. Keep one DB binding. Choose an available Worker name if needed. If the database already exists, use its ID after confirming it belongs to this project.
 
 ```sh
 npx wrangler d1 migrations apply folio --remote
