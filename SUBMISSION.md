@@ -43,7 +43,7 @@ npm run dev
 
 ## Acceptance record
 
-Local Chrome automation passed both scenarios. Vitest passed six API tests. Type checking, production build, clean installation and Cloudflare dry run passed. No linter configured.
+Local Chrome automation passed all three scenarios, including keyboard focus and touch navigation. Vitest passed six API tests. Type checking, production build, clean installation and Cloudflare dry run passed. No linter configured.
 
 - [x] Application launches and completes the main workflow without observed page errors.
 - [x] New document, editor title and dashboard rename.
@@ -55,7 +55,7 @@ Local Chrome automation passed both scenarios. Vitest passed six API tests. Type
 - [x] Visible error messages for invalid import, failed save, conflict and denied access.
 - [x] Desktop, tablet and phone layouts in Chrome, including 320, 360, 390, 768 and 1366 pixel widths. Physical devices and Safari unverified.
 - [x] Production build, automated tests and clean README setup rehearsal. Independent reviewer experience remains unverified.
-- [x] Public URL, hosted database persistence and remote permission tests. Both Chrome scenarios passed against the deployed Worker.
+- [x] Public URL, hosted database persistence and remote permission tests. The original two workflows passed on the initial deployment. Keyboard and touch navigation passed on the refined release.
 - [ ] Walkthrough link and final reviewer access check.
 
 Conflict recovery is manual. No live merging or production authentication. With another 2–4 hours prioritize draft recovery, conflict comparison and further browser testing.

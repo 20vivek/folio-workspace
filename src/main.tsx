@@ -21,6 +21,7 @@ import {
   docs,
   person,
   Avatar,
+  initials,
   Modal,
   ErrorLine,
   time,
@@ -88,6 +89,8 @@ function App() {
       "POST",
       file,
     );
+    setFilter(0);
+    setQuery("");
     await open(id);
   }
   if (doc)
@@ -99,8 +102,7 @@ function App() {
           back={() => {
             history.replaceState(null, "", location.pathname);
             setDoc(undefined);
-            setFilter(0);
-            setQuery("");
+
             run(refresh);
           }}
         />
@@ -127,6 +129,7 @@ function App() {
         return (
           <button
             key={label}
+            aria-current={filter === i ? "page" : undefined}
             className={filter === i ? "active" : ""}
             onClick={() => {
               setFilter(i);
@@ -191,7 +194,8 @@ function App() {
           {me && (
             <button
               className="mobile"
-              aria-label="Demo accounts"
+              aria-label={initials(me) + " · Demo accounts, " + me.name}
+              title={me.name}
               onClick={() => show("Demo accounts")}
             >
               <Avatar user={me} />
@@ -202,7 +206,7 @@ function App() {
           <div className="actions">
             <h1>{sections[filter]}</h1>
             <button
-              className="outline"
+              className="secondary"
               disabled={busy}
               onClick={() => show("Import document")}
             >
@@ -233,52 +237,68 @@ function App() {
           )}
           {busy && <progress aria-label="Loading" />}
           {list.length ? (
-            <div className="list">
-              <div className="row labels">
-                <span>Document name</span>
-                <span>Owner</span>
-                <span>Access</span>
-                <span className="flex gap-1">
+            <div className="list" role="table" aria-label={sections[filter]}>
+              <div className="row labels" role="row">
+                <span role="columnheader">Document name</span>
+                <span role="columnheader">Owner</span>
+                <span role="columnheader">Access</span>
+                <span
+                  role="columnheader"
+                  aria-sort="descending"
+                  className="flex gap-1"
+                >
                   Last modified <ArrowDown />
+                </span>
+                <span role="columnheader" className="sr-only">
+                  Actions
                 </span>
               </div>
               {list.map((r) => {
                 const owner = users.find((u) => u.id === r.owner_id)!,
                   mine = r.owner_id === person;
                 return (
-                  <div className="row" key={r.id}>
-                    <button
-                      className="filename"
-                      disabled={busy}
-                      onClick={() => run(() => open(r.id))}
-                    >
-                      <FileText />
-                      <span className="truncate">{r.title}</span>
-                    </button>
-                    <span className="flex items-center gap-2">
+                  <div className="row" role="row" key={r.id}>
+                    <div role="cell" className="nameCell">
+                      <button
+                        className="filename"
+                        title={r.title}
+                        disabled={busy}
+                        onClick={() => run(() => open(r.id))}
+                      >
+                        <FileText />
+                        <span className="truncate">{r.title}</span>
+                      </button>
+                    </div>
+                    <span role="cell" className="flex items-center gap-2">
                       <Avatar user={owner} />
                       {owner.name}
                     </span>
-                    <span>{mine ? "Owner" : "Shared editor"}</span>
-                    <time title={time(r.updated_at).toLocaleString()}>
+                    <span role="cell">{mine ? "Owner" : "Shared editor"}</span>
+                    <time
+                      role="cell"
+                      dateTime={time(r.updated_at).toISOString()}
+                      title={time(r.updated_at).toLocaleString()}
+                    >
                       {time(r.updated_at).toLocaleDateString(undefined, {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
                       })}
                     </time>
-                    {mine && (
-                      <button
-                        aria-label={"Rename " + r.title}
-                        title="Rename"
-                        onClick={() => {
-                          setTarget(r);
-                          show("Rename document");
-                        }}
-                      >
-                        <PenLine />
-                      </button>
-                    )}
+                    <div className="renameCell" role="cell">
+                      {mine && (
+                        <button
+                          aria-label={"Rename " + r.title}
+                          title="Rename"
+                          onClick={() => {
+                            setTarget(r);
+                            show("Rename document");
+                          }}
+                        >
+                          <PenLine />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -303,7 +323,7 @@ function App() {
                       : "Start with a blank page or import a UTF-8 text file up to 1 MB."}
                 </p>
                 <button
-                  className="outline"
+                  className="secondary"
                   onClick={() =>
                     query
                       ? setQuery("")
@@ -339,12 +359,13 @@ function App() {
         </section>
       </main>
       {modal && (
-        <Modal heading={modal} close={() => show()}>
+        <Modal key={modal} heading={modal} close={() => show()}>
           {modal === "Navigation" && <nav>{nav}</nav>}
           {modal === "Demo accounts" &&
             users.map((u) => (
               <button
                 className="user"
+                aria-pressed={u.id === person}
                 key={u.id}
                 onClick={() => {
                   sessionStorage.setItem("user", u.id);

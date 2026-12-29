@@ -2,7 +2,7 @@
 
 A collaborative document workspace by Vivek Kumar Sahu for Ajaia’s AI-Native Full Stack Developer assessment. The goal is to demonstrate a small, testable writing and sharing workflow from browser to persistent storage.
 
-[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · Both Chrome workflows passed on the public Worker with remote D1. The screenshots show local Chrome with real D1 writes.
+[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · The initial two workflows passed on the public Worker with remote D1. The refined release passed the hosted navigation test and all three local Chrome scenarios. The screenshots show local Chrome with real D1 writes.
 
 ![Document list](screenshots/dashboard.png)
 ![Writing surface](screenshots/editor.png)

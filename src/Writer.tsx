@@ -36,11 +36,13 @@ function Sharing({
   users: User[];
   close: () => void;
 }) {
+  const [notice, setNotice] = useState("");
   const [ids, setIds] = useState<string[]>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   async function change(id?: string, remove = false) {
     setBusy(true);
+    setNotice("");
     setError("");
     try {
       if (id)
@@ -50,6 +52,12 @@ function Sharing({
           remove ? undefined : { userId: id },
         );
       setIds(await api<string[]>(path));
+      if (id) {
+        const name = users.find((u) => u.id === id)?.name;
+        setNotice(
+          remove ? name + " no longer has access." : name + " can now edit.",
+        );
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -61,19 +69,24 @@ function Sharing({
   }, []);
   return (
     <Modal heading="Share document" close={close}>
-      <p>Editors can read and edit this document.</p>
+      <p role="status">
+        {busy
+          ? "Updating access…"
+          : notice || "Editors can read and edit this document."}
+      </p>
       {users.map((u) => (
         <div key={u.id} className="user">
           <Avatar user={u} />
           <span>
             {u.name}
             <em>{u.email}</em>
+            {ids?.includes(u.id) && <strong className="role">Editor</strong>}
           </span>
           {u.id === person
             ? "Owner"
             : ids && (
                 <button
-                  className="outline"
+                  className="secondary"
                   aria-label={
                     (ids.includes(u.id) ? "Revoke " : "Share with ") + u.name
                   }
@@ -130,7 +143,11 @@ export function Writer({
     ],
     content: doc.content,
     editorProps: {
-      attributes: { "aria-label": "Document body", role: "textbox" },
+      attributes: {
+        "aria-label": "Document body",
+        role: "textbox",
+        "aria-multiline": "true",
+      },
     },
     shouldRerenderOnTransaction: true,
     onUpdate: dirty,
@@ -195,19 +212,26 @@ export function Writer({
   });
   if (!editor) return null;
   const text = editor.getText();
+  const shortcuts: Record<string, string> = {
+    Undo: "Z",
+    Redo: "Shift Z",
+    Bold: "B",
+    Italic: "I",
+    Underline: "U",
+  };
   const buttons = [
     [
       "Undo",
       Undo2,
       () => editor.chain().focus().undo().run(),
-      false,
+      undefined,
       !editor.can().undo(),
     ],
     [
       "Redo",
       Redo2,
       () => editor.chain().focus().redo().run(),
-      false,
+      undefined,
       !editor.can().redo(),
     ],
     [
@@ -244,11 +268,12 @@ export function Writer({
       "Clear formatting",
       RemoveFormatting,
       () => editor.chain().focus().unsetAllMarks().clearNodes().run(),
-      false,
+      undefined,
     ],
   ] as const;
   return (
-    <div className="writer">
+    <main className="writer" aria-label="Document editor">
+      <h1 className="sr-only">Document editor</h1>
       <header>
         <button
           title="Back to documents"
@@ -279,20 +304,24 @@ export function Writer({
                 : unsaved
                   ? "Unsaved changes"
                   : "Saved"}{" "}
-            · {time(saved).toLocaleString()} ·{" "}
+            · {unsaved && "Last saved "}
+            {time(saved).toLocaleString()} ·{" "}
             {mine
               ? "Owner"
               : "Shared by " + users.find((u) => u.id === doc.owner_id)?.name}
           </em>
         </div>
         <button
-          className="outline"
-          aria-label="Save"
+          className="secondary"
+          aria-label={error ? "Retry save" : "Save"}
+          title={error ? "Retry save" : "Save (Ctrl/⌘ S)"}
           disabled={!unsaved || saving}
           onClick={save}
         >
           <Save />
-          <span>{error ? "Retry" : "Save"}</span>
+          <span className={error ? "retry" : ""}>
+            {error ? "Retry" : "Save"}
+          </span>
         </button>
         {mine && (
           <button className="primary" onClick={() => setSharing(true)}>
@@ -321,21 +350,34 @@ export function Writer({
             ),
           )}
         </select>
-        {buttons.map(([label, Icon, action, active, disabled]) => (
-          <button
-            key={label}
-            title={label}
-            aria-label={label}
-            aria-pressed={active}
-            disabled={disabled}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={action}
-          >
-            <Icon />
-          </button>
-        ))}
+        {[buttons.slice(0, 2), buttons.slice(2, 5), buttons.slice(5)].map(
+          (group) => (
+            <div key={group[0][0]} className="tools">
+              {group.map(([label, Icon, action, active, disabled]) => (
+                <button
+                  key={label}
+                  title={
+                    shortcuts[label]
+                      ? label + " (Ctrl/⌘ " + shortcuts[label] + ")"
+                      : label
+                  }
+                  aria-label={label}
+                  aria-pressed={active}
+                  disabled={disabled}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={action}
+                >
+                  <Icon />
+                </button>
+              ))}
+            </div>
+          ),
+        )}
       </div>
-      <EditorContent editor={editor} className="paper" />
+      <EditorContent
+        editor={editor}
+        className={editor.isEmpty ? "paper blank" : "paper"}
+      />
       <footer>
         {text.trim() ? text.trim().split(/\s+/).length : 0} words ·{" "}
         {text.length} characters
@@ -347,6 +389,6 @@ export function Writer({
           close={() => setSharing(false)}
         />
       )}
-    </div>
+    </main>
   );
 }

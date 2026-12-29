@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
 export type User = { id: string; name: string; email: string };
@@ -30,13 +30,16 @@ export async function api<T = void>(
     throw Error((data as { error: string }).error || "Please try again.");
   return data as T;
 }
+export function initials(user: User) {
+  return user.name
+    .split(" ")
+    .map((n) => n[0])
+    .join("");
+}
 export function Avatar({ user }: { user: User }) {
   return (
-    <span className={"avatar " + user.id}>
-      {user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")}
+    <span aria-hidden="true" className={"avatar " + user.id}>
+      {initials(user)}
     </span>
   );
 }
@@ -50,8 +53,11 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    ref.current?.showModal();
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>('input[name="title"]')?.select();
+    return () => dialog.close();
   }, []);
   return (
     <dialog ref={ref} aria-label={heading} onCancel={close}>

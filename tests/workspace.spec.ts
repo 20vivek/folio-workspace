@@ -150,7 +150,8 @@ test("phone saves, recovers from network failure and preserves conflicts", async
   await page.getByLabel("Save", { exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Unable to save");
   await expect(body).toHaveText("A local draft");
-  await page.getByLabel("Save", { exact: true }).click();
+  await expect(page.getByText("Retry", { exact: true })).toBeVisible();
+  await page.getByLabel("Retry save", { exact: true }).click();
   await expect(page.getByText(/^Saved ·/)).toBeVisible();
   const second = await context.newPage();
   await second.goto(page.url());
@@ -167,4 +168,37 @@ test("phone saves, recovers from network failure and preserves conflicts", async
   await expect(body).toHaveText("Unmerged changes");
   await second.reload();
   await expect(second.locator(".tiptap")).toHaveText("A newer version");
+});
+test("keyboard dialog return and touch navigation", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  try {
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Import", exact: true });
+    await expect(trigger).toBeEnabled();
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await page.getByRole("button", { name: /AM · Demo accounts/ }).tap();
+    await expect(page.getByRole("button", { pressed: true })).toContainText(
+      "Alex Morgan",
+    );
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Navigation" }).tap();
+    await page.getByRole("button", { name: "My documents" }).tap();
+    await expect(
+      page.getByRole("heading", { name: "My documents" }),
+    ).toBeVisible();
+  } finally {
+    await page.close();
+  }
 });

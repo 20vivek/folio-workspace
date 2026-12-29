@@ -11,6 +11,7 @@
     {
       "binding": "DB",
       "database_name": "folio",
+      "preview_database_id": "00000000-0000-0000-0000-000000000001",
       "database_id": "f76bb7b2-dcb3-4b6c-bae2-c2c9b46aebad",
     },
   ],
