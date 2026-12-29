@@ -28,7 +28,7 @@ Codex implemented the SQL, Hono routes, editor, import, permissions, tests and d
 
 ## Evidence and limits
 
-Six API cases and two Chrome scenarios passed. Review covered the conditional update, owner checks and validator. The clean source rehearsal passed npm ci, migration, seeding, tests, TypeScript, Vite and Wrangler dry run. A separate disposable Worker restarted and returned the owner's saved title to the recipient. See SUBMISSION for the checklist. Vivek completed the Cloudflare authorization prompts. Codex provisioned D1, migrated and seeded it, and deployed the Worker. The first subdomain choice was unavailable and the new hostname initially failed HTTPS negotiation. Once a valid HTTPS connection succeeded, both Chrome scenarios passed against the public URL. Codex confirmed three test records in remote D1, removed those unchanged fixtures and rechecked health. Video recording and final candidate approval remain pending. No manual engineering or review by Vivek is claimed here.
+Six API cases and two Chrome scenarios passed. Review covered the conditional update, owner checks and validator. The clean source rehearsal passed npm ci, migration, seeding, tests, TypeScript, Vite and Wrangler dry run. A separate disposable Worker restarted and returned the owner's saved title to the recipient. See SUBMISSION for the checklist. Vivek completed the Cloudflare authorization prompts. Codex provisioned D1, migrated and seeded it, and deployed the Worker. The first subdomain choice was unavailable and the new hostname initially failed HTTPS negotiation. Once a valid HTTPS connection succeeded, both Chrome scenarios passed against the public URL. Codex confirmed three test records in remote D1, removed those unchanged fixtures and rechecked health. Final candidate approval remains pending. No manual engineering or review by Vivek is claimed here.
 
 ## Interface review
 
@@ -37,3 +37,7 @@ Vivek confirmed the small-team product brief and approved two independent review
 ## Access and deletion update
 
 Vivek requested single and multiple deletion with confirmation, public and private access, and viewer and editor roles. Codex added owner and revision checks in one deletion statement, migrated the existing grants, and tested the new flows. Nine Vitest cases and four isolated Chrome scenarios passed. The first hosted access change returned a transient 404. The same operation succeeded through the API and the full hosted access and deletion scenario passed on repeat. The exact cause of the first response was not confirmed. Counts before and after the tests matched, with two private documents and one editor grant.
+
+## Walkthrough
+
+Codex recorded an isolated local Folio session in Chrome using Playwright. OmniVoice generated the narration locally from a voice sample supplied by Vivek. FFmpeg combined the captioned recording and narration.

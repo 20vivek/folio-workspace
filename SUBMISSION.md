@@ -7,7 +7,9 @@ Vivek Kumar Sahu · 2.0viveksahu@gmail.com
 
 Folio lets a team write, import and share documents. The owner controls access, collaborators can edit, and a stale save cannot overwrite a newer revision.
 
-The live demo opens without registration. Anyone can select any demo identity, so use fictional content only. Drive reviewer access and the walkthrough recording are pending.
+The live demo opens without registration. Anyone can select any demo identity, so use fictional content only. Drive reviewer access is pending.
+
+[Watch the narrated walkthrough (4:30)](https://drive.google.com/file/d/1Z-Ba7abe0E-FOFIOrzWAeX_U7VgbZPuQ/view?usp=drivesdk) · Recorded on an isolated local instance with AI narration generated from the candidate’s voice sample.
 
 ## Try the core workflow
 
@@ -59,6 +61,7 @@ Local Chrome automation passed all four scenarios, including keyboard focus and 
 - [x] Desktop, tablet and phone layouts in Chrome, including 320, 360, 390, 768 and 1366 pixel widths. Physical devices and Safari unverified.
 - [x] Production build, automated tests and clean README setup rehearsal. Independent reviewer experience remains unverified.
 - [x] Public URL, hosted database persistence and remote permission tests. The original two workflows passed on the initial deployment. Keyboard and touch navigation passed on the refined release. The hosted access and deletion scenario passed on repeat.
-- [ ] Walkthrough link and final reviewer access check.
+- [x] Walkthrough uploaded to Drive.
+- [ ] Final reviewer access check.
 
 Conflict recovery is manual. No live merging or production authentication. With another 2–4 hours prioritize draft recovery, conflict comparison and further browser testing.
