@@ -1,8 +1,22 @@
-# Folio
+# Folio — Collaborative Document Workspace
 
-A collaborative document workspace by Vivek Kumar Sahu for Ajaia’s AI-Native Full Stack Developer assessment. The goal is to demonstrate a small, testable writing and sharing workflow from browser to persistent storage.
+**[Open the live demo](https://folio-workspace.vivek-kumar-sahu.workers.dev)** · [Architecture](ARCHITECTURE.md) · [AI workflow](AI_WORKFLOW.md)
 
-[Open Folio](https://folio-workspace.vivek-kumar-sahu.workers.dev) · The public Worker uses remote D1. Public viewing, editing, access withdrawal and confirmed deletion were verified in Chrome. The screenshots show local Chrome with real D1 writes.
+Write and format documents, import plain text, and share work with viewers or editors. Folio runs on Cloudflare Workers with persistent D1 storage.
+
+**Try it without signing up.** Create a document as Alex, share it with Sam, then switch demo accounts to check access. Anyone can use any demo identity, so keep sensitive information out of the workspace.
+
+Built by Vivek Kumar Sahu for Ajaia’s AI-Native Full Stack Developer assessment.
+
+## Features
+
+- Rich-text editing with headings, lists, keyboard shortcuts and autosave
+- Revision checks that protect newer edits from stale saves
+- Private invitations and public links with view or edit permissions
+- Search, ownership filters and confirmed deletion for one or several documents
+- Responsive layouts for desktop, tablet and phone
+
+## Screenshots
 
 ![Document list](screenshots/dashboard.png)
 ![Writing surface](screenshots/editor.png)
