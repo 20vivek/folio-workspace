@@ -4,3 +4,28 @@ OpenAI Codex received one master brief and a request to prioritize responsive de
 1. Inspected an empty workspace and available tools. Chose one Worker with D1, shared editor access and optimistic revisions. Kept import to UTF-8 text.
 2. Implemented relational constraints and checked access in the update itself to cover revocation during editing. Six Vitest cases passed against SQLite. Wrangler reported no authenticated account. Temporary previews do not establish durable reviewer storage.
 3. The first npm install failed in npm's edgesOut resolution. Retried with explicit constraints and legacy peer resolution.
+
+## Prompt record
+
+These are excerpts from the single supplied brief, grouped by purpose. No separate human follow-up prompts are implied.
+
+- Architecture — “Prefer a single-origin deployment to avoid unnecessary CORS and configuration complexity.”
+- Editor — “Use the editor's structured JSON representation for document persistence instead of storing and rendering arbitrary unsanitized HTML.”
+- Database — “Use a straightforward relational schema.”
+- Authorization — “Editing after access has been revoked.”
+- Testing — “Use an isolated test database or equivalent controlled test data.”
+- Debugging — “When encountering errors, investigate the root cause before applying fixes.”
+- Interface follow-up — “use them to make website more responsive”
+
+## Implementation and review
+
+Codex implemented the SQL, Hono routes, editor, import, permissions, tests and documentation. The Design Taste and Impeccable instructions informed the layout. Chrome and Playwright provided rendered evidence. The Drive connector prepared the handoff. The most useful automation was exercising the same sharing rules at the SQL/API boundary and again through the browser.
+
+- The first UI build eagerly included Tiptap. A production build showed roughly 629 KB of JavaScript. Moving the editor behind a lazy import reduced the initial bundle to about 205 KB before compression.
+- The first CSS rules treated every emphasis element as account metadata. The phone screenshot showed italic words on their own line. Editor-specific styling restored inline emphasis, and the narrow header now gives the title its own row.
+- An initial browser selector matched both a recent shortcut and the document list. Scoping the action to the file row removed that ambiguity. A second test used fill on an existing rich editor and saw old text retained after reload. The revised test uses keyboard select-all and typing and asserts the replacement before verifying persistence.
+- The initial font import referenced an absent stylesheet. Inspecting the package led to a direct local WOFF2 import. Tiptap packages were aligned to the same version.
+
+## Evidence and limits
+
+Six API cases and two Chrome scenarios passed. Review covered the conditional update, owner checks and validator. The clean source rehearsal passed npm ci, migration, seeding, tests, TypeScript, Vite and Wrangler dry run. A separate disposable Worker restarted and returned the owner's saved title to the recipient. See SUBMISSION for the checklist. Cloudflare login, public testing, video recording and candidate approval remain pending. No manual engineering or review by Vivek is claimed here.
